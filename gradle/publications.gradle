@@ -9,8 +9,8 @@ publishing.publications.withType(MavenPublication.class) {
     }
     url = "https://github.com/today-tech/today-cloud"
     organization {
-      name = "TODAY Tech"
-      url = "https://taketoday.cn"
+      name = "INFRA Tech"
+      url = "https://infra-tech.cn"
     }
     licenses {
       license {

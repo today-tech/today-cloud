@@ -22,35 +22,23 @@ import infra.core.DefaultAttributeAccessor;
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  * @since 1.0 2025/8/9 14:11
  */
-public abstract class MethodServiceInvocation extends DefaultAttributeAccessor implements ServiceInvocation {
+public class DefaultClientRequest extends DefaultAttributeAccessor implements ClientRequest {
 
   protected final ServiceInterfaceMethod serviceMethod;
 
   private final Object[] args;
 
-  private final ClientInterceptor[] interceptors;
-
-  private int currentIndex = 0;
-
-  private final int interceptorSize;
-
-  public MethodServiceInvocation(ServiceInterfaceMethod serviceMethod, Object[] args, ClientInterceptor[] interceptors) {
-    this.serviceMethod = serviceMethod;
-    this.args = args;
-    this.interceptors = interceptors;
-    this.interceptorSize = interceptors.length;
-  }
+  private final Metadata metadata = new Metadata();
 
   @Override
-  public InvocationResult proceed() throws Throwable {
-    if (currentIndex < interceptorSize) {
-      return interceptors[currentIndex++].intercept(this);
-    }
-
-    return invokeRemoting();
+  public Metadata getMetadata() {
+    return metadata;
   }
 
-  protected abstract InvocationResult invokeRemoting();
+  public DefaultClientRequest(ServiceInterfaceMethod serviceMethod, Object[] args) {
+    this.serviceMethod = serviceMethod;
+    this.args = args;
+  }
 
   @Override
   public ServiceInterfaceMethod getServiceMethod() {

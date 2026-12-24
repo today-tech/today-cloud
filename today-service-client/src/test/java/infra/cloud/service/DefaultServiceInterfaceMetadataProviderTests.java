@@ -39,7 +39,8 @@ class DefaultServiceInterfaceMetadataProviderTests {
   void getMetadata() {
 
     ServiceMetadataProvider serviceMetadataProvider = serviceInterface -> {
-      return new ServiceMetadata("demo-user-service", "1.0");
+      return new ServiceMetadata("demo-user-service", "1.0",
+              List.of("infra.cloud.service.DefaultServiceInterfaceMetadataProviderTests.DemoUserService"));
     };
 
     var metadataProvider = new DefaultServiceInterfaceMetadataProvider(serviceMetadataProvider, List.of());
@@ -71,6 +72,8 @@ class DefaultServiceInterfaceMetadataProviderTests {
 
     ServiceInterfaceMethod listUsersFuture = methodMap.get("listUsersFuture");
     assertThat(listUsersFuture.getInvocationType()).isEqualTo(InvocationType.REQUEST_RESPONSE);
+    assertThat(listUsersFuture.isBlocking()).isFalse();
+    assertThat(listUsersFuture.getResponseType()).isEqualTo(List.class);
     assertThat(listUsersFuture.getParameters().length).isEqualTo(0);
     assertThat(listUsersFuture.getReturnType().getParameterType()).isEqualTo(Future.class);
 

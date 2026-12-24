@@ -20,21 +20,31 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
+import infra.beans.factory.ObjectProvider;
 import infra.cloud.client.annotation.ConditionalOnDiscoveryEnabled;
 import infra.cloud.net.InetProperties;
 import infra.cloud.net.InetService;
 import infra.cloud.provider.DefaultServiceInterfaceMetadataProvider;
+import infra.cloud.provider.DefaultServiceMethodResolver;
+import infra.cloud.provider.DefaultServiceRequestExecutor;
 import infra.cloud.provider.LocalServiceHolder;
 import infra.cloud.provider.RequestDeserializer;
 import infra.cloud.provider.ResponseSerializer;
+import infra.cloud.provider.ReturnValueHandler;
+import infra.cloud.provider.ReturnValueHandlerComposite;
 import infra.cloud.provider.ServerTransportFactory;
 import infra.cloud.provider.ServiceChannelHandler;
+import infra.cloud.provider.ServiceMethodResolver;
 import infra.cloud.provider.ServiceProviderServer;
+import infra.cloud.provider.ServiceRequestExecutor;
+import infra.cloud.provider.ServiceInterceptor;
 import infra.cloud.provider.ServiceServerProperties;
 import infra.cloud.provider.TcpServerTransportFactory;
 import infra.cloud.serialize.ArgumentSerialization;
 import infra.cloud.serialize.ReturnValueSerializer;
 import infra.cloud.service.DefaultServiceMetadataProvider;
+import infra.cloud.service.MetadataCodec;
+import infra.cloud.service.DefaultMetadataCodec;
 import infra.cloud.service.ServiceInterfaceMetadataProvider;
 import infra.cloud.service.ServiceMetadataProvider;
 import infra.cloud.service.ServiceMethod;
@@ -43,6 +53,7 @@ import infra.context.annotation.config.DisableDIAutoConfiguration;
 import infra.context.condition.ConditionalOnBooleanProperty;
 import infra.context.condition.ConditionalOnMissingBean;
 import infra.context.properties.EnableConfigurationProperties;
+import infra.core.ReactiveAdapterRegistry;
 import infra.core.io.ResourceLoader;
 import infra.remoting.Closeable;
 import infra.remoting.core.Resume;
@@ -51,7 +62,7 @@ import infra.remoting.resume.RandomUUIDResumeTokenGenerator;
 import infra.remoting.resume.ResumableFramesStoreFactory;
 import infra.remoting.resume.ResumeTokenGenerator;
 import infra.stereotype.Component;
-import infra.util.TodayStrategies;
+import infra.util.InfraStrategies;
 
 /**
  * Auto-configuration for the Service Provider.
@@ -88,25 +99,48 @@ public final class ServiceProviderAutoConfiguration {
   }
 
   @Component
+  @ConditionalOnMissingBean
+  public static ServiceMethodResolver serviceMethodResolver(
+          ServiceInterfaceMetadataProvider<ServiceMethod> metadataProvider,
+          ObjectProvider<ReactiveAdapterRegistry> adapterRegistry, LocalServiceHolder localServiceHolder,
+          ReturnValueHandlerComposite returnValueHandlers) {
+    return new DefaultServiceMethodResolver(metadataProvider,
+            adapterRegistry.getIfAvailable(ReactiveAdapterRegistry::getSharedInstance), localServiceHolder, returnValueHandlers);
+  }
+
+  @Component
   public static RequestDeserializer requestDeserializer(List<ArgumentSerialization> argumentSerializations,
-          ServiceInterfaceMetadataProvider<ServiceMethod> serviceInterfaceMetadataProvider,
-          ResourceLoader resourceLoader, LocalServiceHolder localServiceHolder) {
-    List<ArgumentSerialization> serializations = TodayStrategies.find(ArgumentSerialization.class, resourceLoader.getClassLoader());
+          ResourceLoader resourceLoader, ServiceMethodResolver methodResolver) {
+    List<ArgumentSerialization> serializations = InfraStrategies.find(ArgumentSerialization.class, resourceLoader.getClassLoader());
     argumentSerializations.addAll(serializations); // order after ArgumentSerialization beans
-    return new RequestDeserializer(argumentSerializations, serviceInterfaceMetadataProvider, localServiceHolder);
+    return new RequestDeserializer(argumentSerializations, methodResolver);
   }
 
   @Component
   public static ResponseSerializer responseSerializer(List<ReturnValueSerializer> returnValueSerializers, ResourceLoader resourceLoader) {
-    List<ReturnValueSerializer> serializations = TodayStrategies.find(ReturnValueSerializer.class, resourceLoader.getClassLoader());
+    List<ReturnValueSerializer> serializations = InfraStrategies.find(ReturnValueSerializer.class, resourceLoader.getClassLoader());
     returnValueSerializers.addAll(serializations); // order after ReturnValueSerializer beans
     return new ResponseSerializer(returnValueSerializers);
   }
 
   @Component
-  public static ServiceChannelHandler serviceChannelHandler(LocalServiceHolder localServiceHolder,
-          RequestDeserializer requestDeserializer, ResponseSerializer responseSerializer) {
-    return new ServiceChannelHandler(localServiceHolder, requestDeserializer, responseSerializer);
+  @ConditionalOnMissingBean
+  public static ReturnValueHandlerComposite returnValueHandlerComposite(ObjectProvider<ReturnValueHandler> handlers) {
+    return new ReturnValueHandlerComposite(handlers.orderedList());
+  }
+
+  @Component
+  @ConditionalOnMissingBean
+  public static ServiceRequestExecutor serviceRequestExecutor(ObjectProvider<ServiceInterceptor> interceptors) {
+    return new DefaultServiceRequestExecutor(interceptors.orderedList());
+  }
+
+  @Component
+  public static ServiceChannelHandler serviceChannelHandler(RequestDeserializer requestDeserializer,
+          ResponseSerializer responseSerializer, ServiceRequestExecutor requestExecutor,
+          ObjectProvider<MetadataCodec> metadataCodec) {
+    return new ServiceChannelHandler(requestDeserializer, responseSerializer, requestExecutor,
+            metadataCodec.getIfAvailable(DefaultMetadataCodec::new));
   }
 
   @Component

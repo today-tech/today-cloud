@@ -42,6 +42,7 @@ import infra.cloud.provider.ServiceServerProperties;
 import infra.cloud.provider.TcpServerTransportFactory;
 import infra.cloud.serialize.ArgumentSerialization;
 import infra.cloud.serialize.ReturnValueSerializer;
+import infra.cloud.serialize.support.ProtobufArgumentSerializationConfiguration;
 import infra.cloud.service.DefaultServiceMetadataProvider;
 import infra.cloud.service.MetadataCodec;
 import infra.cloud.service.DefaultMetadataCodec;
@@ -49,6 +50,7 @@ import infra.cloud.service.ServiceInterfaceMetadataProvider;
 import infra.cloud.service.ServiceMetadataProvider;
 import infra.cloud.service.ServiceMethod;
 import infra.cloud.service.config.ResumeProperties;
+import infra.context.annotation.Import;
 import infra.context.annotation.config.DisableDIAutoConfiguration;
 import infra.context.condition.ConditionalOnBooleanProperty;
 import infra.context.condition.ConditionalOnMissingBean;
@@ -73,6 +75,7 @@ import infra.util.InfraStrategies;
 @SuppressWarnings("rawtypes")
 @DisableDIAutoConfiguration
 @ConditionalOnDiscoveryEnabled
+@Import(ProtobufArgumentSerializationConfiguration.class)
 @EnableConfigurationProperties({ InetProperties.class, ServiceServerProperties.class })
 public final class ServiceProviderAutoConfiguration {
 

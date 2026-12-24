@@ -42,6 +42,19 @@ public class ProtobufArgumentSerialization implements ArgumentSerialization<Mess
 
   private static final ConcurrentReferenceHashMap<Class<?>, Method> methodCache = new ConcurrentReferenceHashMap<>();
 
+  private final boolean serializeReturnValues;
+
+  public ProtobufArgumentSerialization() {
+    this(true);
+  }
+
+  /**
+   * @param serializeReturnValues whether this instance can be selected to serialize responses
+   */
+  ProtobufArgumentSerialization(boolean serializeReturnValues) {
+    this.serializeReturnValues = serializeReturnValues;
+  }
+
   @Override
   public boolean supportsArgument(MethodParameter parameter) {
     return Message.class.isAssignableFrom(parameter.getParameterType());
@@ -90,7 +103,7 @@ public class ProtobufArgumentSerialization implements ArgumentSerialization<Mess
 
   @Override
   public boolean supportsReturnValue(ServiceMethod method) {
-    return Message.class.isAssignableFrom(method.getResponseType());
+    return serializeReturnValues && Message.class.isAssignableFrom(method.getResponseType());
   }
 
   @Override

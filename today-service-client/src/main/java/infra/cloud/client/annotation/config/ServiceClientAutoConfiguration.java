@@ -25,13 +25,14 @@ import infra.cloud.client.simple.SimpleDiscoveryProperties;
 import infra.cloud.serialize.ArgumentSerialization;
 import infra.cloud.serialize.ReturnValueDeserializer;
 import infra.cloud.serialize.ThrowableSerialization;
+import infra.cloud.serialize.support.ProtobufArgumentSerializationConfiguration;
 import infra.cloud.service.ClientInterceptor;
-import infra.cloud.service.MetadataCodec;
 import infra.cloud.service.DefaultMetadataCodec;
 import infra.cloud.service.DefaultRemotingOperationsProvider;
 import infra.cloud.service.DefaultServiceInterfaceMetadataProvider;
 import infra.cloud.service.DefaultServiceMetadataProvider;
 import infra.cloud.service.DefaultServiceProxyFactory;
+import infra.cloud.service.MetadataCodec;
 import infra.cloud.service.RemotingOperationsProvider;
 import infra.cloud.service.ReturnValueResolver;
 import infra.cloud.service.ServiceClientProperties;
@@ -42,11 +43,12 @@ import infra.cloud.service.ServiceMetadataProvider;
 import infra.cloud.service.ServiceMethodInvoker;
 import infra.cloud.service.serialize.RequestSerializer;
 import infra.cloud.service.serialize.ResponseDeserializer;
+import infra.context.annotation.Import;
 import infra.context.annotation.config.DisableDIAutoConfiguration;
 import infra.context.condition.ConditionalOnMissingBean;
 import infra.context.properties.EnableConfigurationProperties;
-import infra.core.io.ResourceLoader;
 import infra.core.ReactiveAdapterRegistry;
+import infra.core.io.ResourceLoader;
 import infra.stereotype.Component;
 import infra.util.InfraStrategies;
 import io.netty.buffer.ByteBufAllocator;
@@ -60,6 +62,7 @@ import io.netty.buffer.ByteBufAllocator;
 @SuppressWarnings("rawtypes")
 @DisableDIAutoConfiguration
 @ConditionalOnDiscoveryEnabled
+@Import(ProtobufArgumentSerializationConfiguration.class)
 @EnableConfigurationProperties({ SimpleDiscoveryProperties.class, ServiceClientProperties.class })
 public final class ServiceClientAutoConfiguration {
 

@@ -55,3 +55,17 @@
   BeanWrapperAutoGrowingTests 的……；infra-beans 对应测试全类通过”一类测试报告。
 - 若上游原测试或文档与代码一同提交，以生产行为为主题；仅测试或仅文档的独立提交才分别用 `:white_check_mark:` 或 `:memo:`。测试映射、运行命令及结果集中写入批末归档，不塞进每个提交正文。代码、原测试及适用中文文档优先放在同一个目标提交，不人为拆分凑数。
 - 提交信息可以按照上游的来，但是要保证中文
+
+## Agent skills
+
+### Issue tracker
+
+Issue 和规格放在 `today-tech/today-cloud` 的 GitHub Issues；读取或发布时参见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+分流 issue 时，按 `docs/agents/triage-labels.md` 将标准角色映射到 GitHub 标签。
+
+### Domain docs
+
+领域文档采用单上下文（single-context）布局；探索代码前，按 `docs/agents/domain.md` 查阅术语表和相关 ADR。

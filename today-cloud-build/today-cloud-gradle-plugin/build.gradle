@@ -6,8 +6,8 @@ plugins {
 description = "TODAY Cloud Applications Gradle Plugins"
 
 dependencies {
-  api 'cn.taketoday:infra-core'
-  api "cn.taketoday:infra-gradle-plugin"
+  api 'cn.infra-tech:infra-core'
+  api "cn.infra-tech:infra-gradle-plugin"
 
   optional "org.graalvm.buildtools:native-gradle-plugin"
   implementation 'org.apache.commons:commons-compress'

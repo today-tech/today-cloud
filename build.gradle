@@ -16,7 +16,7 @@ ext {
 }
 
 configure(allprojects) {
-  group = "cn.taketoday"
+  group = "cn.infra-tech"
 
   if (it.hasProperty("skipDocs")) {
     it.afterEvaluate {
@@ -63,8 +63,8 @@ configure(javaProjects) {
     testImplementation("org.mockito:mockito-core")
     testImplementation("org.mockito:mockito-junit-jupiter")
     testImplementation("org.assertj:assertj-core")
-    testImplementation("cn.taketoday:infra-test")
-    testImplementation("cn.taketoday:infra-test-support")
+    testImplementation("cn.infra-tech:infra-test")
+    testImplementation("cn.infra-tech:infra-test-support")
     testImplementation 'org.projectlombok:lombok'
     testAnnotationProcessor("org.projectlombok:lombok")
 

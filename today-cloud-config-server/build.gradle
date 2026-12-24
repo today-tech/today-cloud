@@ -1,10 +1,10 @@
 description = "TODAY Cloud Config Server"
 
 dependencies {
-  implementation "cn.taketoday:infra-core"
-  implementation 'cn.taketoday:infra-app'
+  implementation "cn.infra-tech:infra-core"
+  implementation 'cn.infra-tech:infra-app'
 
-  testImplementation "cn.taketoday:infra-test"
+  testImplementation "cn.infra-tech:infra-test"
 
-  annotationProcessor 'cn.taketoday:infra-configuration-processor'
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
 }

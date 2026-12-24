@@ -1,6 +1,6 @@
 description = "TODAY Service serialization API and default format based on msgpack specification"
 
 dependencies {
-  api "cn.taketoday:infra-core"
+  api "cn.infra-tech:infra-core"
 
 }

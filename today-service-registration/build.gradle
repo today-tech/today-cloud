@@ -4,10 +4,10 @@ dependencies {
   api project(":today-cloud-core")
   api project(":today-service-provider")
 
-  api 'cn.taketoday:infra-core'
-  api 'cn.taketoday:infra-context'
+  api 'cn.infra-tech:infra-core'
+  api 'cn.infra-tech:infra-context'
 
 
-  annotationProcessor 'cn.taketoday:infra-configuration-processor'
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
 
 }

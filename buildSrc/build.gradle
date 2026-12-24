@@ -27,22 +27,21 @@ repositories {
 
 
 dependencies {
-  implementation(platform("cn.taketoday:infra-bom:$infraVersion"))
-  implementation "cn.taketoday:infra-core"
-  implementation "cn.taketoday:infra-gradle-plugin"
+  implementation(platform("cn.infra-tech:infra-bom:$infraVersion"))
+  implementation "cn.infra-tech:infra-core"
+  implementation "cn.infra-tech:infra-gradle-plugin"
   implementation "org.gradle:test-retry-gradle-plugin:1.4.1"
 }
 
 gradlePlugin {
   plugins {
-    conventionsPlugin {
+    create("conventionsPlugin"){
       id = "infra.cloud.conventions"
       implementationClass = "infra.cloud.ConventionsPlugin"
     }
-    optionalDependenciesPlugin {
+    create("optionalDependenciesPlugin"){
       id = "infra.cloud.optional-dependencies"
       implementationClass = "infra.cloud.optional.OptionalDependenciesPlugin"
     }
-
   }
 }

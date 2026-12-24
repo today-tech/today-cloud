@@ -6,8 +6,8 @@ dependencies {
   api project(":today-cloud-core")
   api project(":today-service-serialization")
 
-  implementation 'cn.taketoday:infra-beans'
-  implementation 'cn.taketoday:infra-context'
+  implementation 'cn.infra-tech:infra-beans'
+  implementation 'cn.infra-tech:infra-context'
 
   optional "com.google.protobuf:protobuf-java"
   testImplementation "io.projectreactor:reactor-test"

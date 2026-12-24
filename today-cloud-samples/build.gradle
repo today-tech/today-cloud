@@ -1,7 +1,7 @@
 description = "TODAY Cloud samples"
 
 configure(allprojects) {
-  group = "cn.taketoday.cloud.samples"
+  group = "cn.infra-tech.cloud.samples"
 
   repositories {
     mavenLocal()

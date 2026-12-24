@@ -7,10 +7,10 @@ dependencies {
   api project(":today-cloud-core")
   api project(":today-service-api")
 
-  optional 'cn.taketoday:infra-context'
+  optional 'cn.infra-tech:infra-context'
   optional project(":today-remoting-transport-tcp")
 
-  annotationProcessor 'cn.taketoday:infra-configuration-processor'
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
   testImplementation "io.projectreactor:reactor-test"
   testImplementation project(":today-service-client")
   testImplementation project(":today-remoting-transport-local")

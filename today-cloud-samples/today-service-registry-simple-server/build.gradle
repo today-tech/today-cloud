@@ -2,10 +2,10 @@ description = "TODAY Service Simple Registry Server"
 
 
 dependencies {
-  api "cn.taketoday:today-cloud-core"
+  api "cn.infra-tech:today-cloud-core"
   api project(":today-service-registry-simple-api")
 
-  implementation 'cn.taketoday:infra-starter-webmvc'
+  implementation 'cn.infra-tech:infra-starter-webmvc'
 
-  annotationProcessor 'cn.taketoday:infra-configuration-processor'
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
 }

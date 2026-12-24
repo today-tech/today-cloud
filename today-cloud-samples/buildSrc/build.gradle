@@ -20,7 +20,7 @@ def infraCloudVersion() {
 
 dependencies {
   var version = infraCloudVersion()
-//  implementation(platform("cn.taketoday:today-cloud-bom:$version"))
-  implementation "cn.taketoday:today-cloud-gradle-plugin:$version"
+//  implementation(platform("cn.infra-tech:today-cloud-bom:$version"))
+  implementation "cn.infra-tech:today-cloud-gradle-plugin:$version"
 }
 

@@ -41,7 +41,7 @@ public class InfraCloudPlugin implements Plugin<Project> {
    * The coordinates {@code (group:name:version)} of the
    * {@code infra-cloud-dependencies} bom.
    */
-  public static final String BOM_COORDINATES = "cn.taketoday:today-cloud-dependencies:" + INFRA_CLOUD_VERSION;
+  public static final String BOM_COORDINATES = "cn.infra-tech:today-cloud-dependencies:" + INFRA_CLOUD_VERSION;
 
   @Override
   public void apply(Project project) {

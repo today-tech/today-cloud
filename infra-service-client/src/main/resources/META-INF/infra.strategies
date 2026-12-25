@@ -1,0 +1,5 @@
+infra.beans.factory.support.DependencyResolvingStrategy=\
+    infra.service.client.annotation.ServiceDependencyResolvingStrategy
+
+infra.service.api.codec.ArgumentSerialization=\
+  infra.service.api.codec.support.SimpleValueArgumentSerialization

@@ -22,26 +22,29 @@ gradleEnterprise {
 
 // A Java library for studying to create a microservices framework like Spring Cloud.
 
-rootProject.name = 'today-cloud'
+rootProject.name = 'infra-services'
 
-include 'today-cloud-bom'
-include 'today-cloud-dependencies'
+include 'infra-service-bom'
+include 'infra-service-dependencies'
 
-include 'today-cloud-core'
-include 'today-cloud-gateway'
-include 'today-cloud-config-server'
+include 'infra-service-core'
+include 'infra-service-gateway'
+include 'infra-service-dynamic-config'
 
-include 'today-service-api'
-include 'today-service-client'
-include 'today-service-provider'
-include 'today-service-discovery'
-include 'today-service-registration'
-include 'today-service-serialization'
+include 'infra-service-api'
+include 'infra-service-client'
+include 'infra-service-provider'
+include 'infra-service-discovery'
+include 'infra-service-registration'
+include 'infra-service-codec'
 
-include 'today-remoting'
-include 'today-remoting-micrometer'
-include 'today-remoting-transport-tcp'
-include 'today-remoting-transport-local'
-include 'today-remoting-transport-websocket'
+include 'infra-service-remoting'
+include 'infra-service-remoting-micrometer'
+include 'infra-service-remoting-transport-tcp'
+include 'infra-service-remoting-transport-local'
+include 'infra-service-remoting-transport-websocket'
 
-include 'today-cloud-build:today-cloud-gradle-plugin'
+include 'infra-service-build:infra-service-gradle-plugin'
+
+include 'infra-service-starter-client'
+include 'infra-service-starter-provider'

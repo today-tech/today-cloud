@@ -7,7 +7,7 @@ publishing.publications.withType(MavenPublication.class) {
       name = project.name
       description = project.description
     }
-    url = "https://github.com/today-tech/today-cloud"
+    url = "https://github.com/today-tech/infra-services"
     organization {
       name = "INFRA Tech"
       url = "https://infra-tech.cn"
@@ -20,9 +20,9 @@ publishing.publications.withType(MavenPublication.class) {
       }
     }
     scm {
-      url = "https://github.com/today-tech/today-cloud.git"
-      connection = "scm:git:git://github.com/today-tech/today-cloud"
-      developerConnection = "scm:git:git://github.com/today-tech/today-cloud"
+      url = "https://github.com/today-tech/infra-services.git"
+      connection = "scm:git:git://github.com/today-tech/infra-services"
+      developerConnection = "scm:git:git://github.com/today-tech/infra-services"
     }
     developers {
       developer {
@@ -33,7 +33,7 @@ publishing.publications.withType(MavenPublication.class) {
     }
     issueManagement {
       system = "GitHub"
-      url = "https://github.com/today-tech/today-cloud/issues"
+      url = "https://github.com/today-tech/infra-services/issues"
     }
   }
   versionMapping {

@@ -1,0 +1,25 @@
+//file:noinspection ConfigurationAvoidance
+
+apply plugin: 'java-library'
+apply plugin: 'infra.service.conventions'
+apply plugin: 'infra.service.optional-dependencies'
+apply from: "$rootDir/gradle/publications.gradle"
+
+javadoc {
+  enabled = false
+}
+
+jar {
+  manifest.attributes["Infra-App-Jar-Type"] = 'dependencies-starter'
+  manifest.attributes["Implementation-Version"] = project.version
+}
+
+publishing {
+  publications {
+    create("maven", MavenPublication) {
+      from components.java
+    }
+  }
+}
+
+apply from: "$rootDir/gradle/signing.gradle"

@@ -7,12 +7,12 @@ ext {
   isSnapshot = version.endsWith('SNAPSHOT')
   isReleaseVersion = !isSnapshot
 
-  configProjects = [project(":today-cloud-bom"), project(":today-cloud-dependencies")]
-  javaProjects = subprojects - configProjects
-  samplesProjects = subprojects.findAll { it.path.startsWith(":today-cloud-samples") }
-  moduleProjects = javaProjects - samplesProjects - [
-      project(":today-cloud-build"),
-  ]
+  configProjects = [project(":infra-service-bom"), project(":infra-service-dependencies")]
+  starterProjects = [project(":infra-service-starter-client"), project(":infra-service-starter-provider")]
+  buildProjects = [project(":infra-service-build")]
+  javaProjects = subprojects - configProjects - starterProjects - buildProjects
+  samplesProjects = subprojects.findAll { it.path.startsWith(":infra-service-samples") }
+  moduleProjects = javaProjects - samplesProjects
 }
 
 configure(allprojects) {
@@ -47,7 +47,7 @@ configure(allprojects) {
 configure(javaProjects) {
   apply plugin: "java"
   apply plugin: 'infra.application'
-  apply plugin: 'infra.cloud.conventions'
+  apply plugin: 'infra.service.conventions'
 
   if (it.hasProperty("code-coverage")) {
     apply plugin: 'jacoco'
@@ -86,11 +86,20 @@ configure(javaProjects) {
 }
 
 configure(moduleProjects) {
-  apply from: "${rootDir}/gradle/cloud-module.gradle"
+  apply from: "${rootDir}/gradle/service-module.gradle"
+  tasks.matching { task ->
+    ["infraJar", "infraWar", "infraRun", "infraTestRun", "infraStartScripts", "infraDistTar", "infraDistZip", "run", "startScripts", "distTar", "distZip", "installDist"].contains(task.name)
+  }.configureEach {
+    enabled = false
+  }
+}
+
+configure(starterProjects) {
+  apply from: "${rootDir}/gradle/service-starter.gradle"
 }
 
 configure(rootProject) {
-  description = "TODAY Cloud"
+  description = "TODAY INFRA Services"
 }
 
 nexusPublishing {

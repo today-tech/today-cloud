@@ -1,0 +1,6 @@
+description = "Starter for TODAY INFRA Services provider applications."
+
+dependencies {
+  api project(":infra-service-provider")
+  api project(":infra-service-remoting-transport-tcp")
+}

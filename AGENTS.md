@@ -12,10 +12,10 @@
 
 ## 构建与验证
 
-- 使用根目录 `./gradlew`。构建 toolchain 是 JDK 25，默认字节码 `--release 17`；README 的 JDK 17 标识不能当作构建 JDK 要求。配置见 `buildSrc/src/main/java/infra/cloud/JavaConventions.java`。
-- 模块测试：`./gradlew :today-service-provider:test --console=plain`；单类测试：`./gradlew :today-service-provider:test --tests infra.cloud.provider.ServiceInterceptorTests --console=plain`。
-- 跨结果/API/两端调用链的修改：`./gradlew :today-service-api:test :today-service-client:test :today-service-provider:test --console=plain`。
-- 文档检查：`./gradlew :today-service-provider:javadoc --console=plain`，另运行 `git diff --check`。Javadoc 配置了 `failOnError = false`，任务成功不代表没有文档问题；外部链接可能让生成耗时较长。
+- 使用根目录 `./gradlew`。构建 toolchain 是 JDK 25，默认字节码 `--release 17`；README 的 JDK 17 标识不能当作构建 JDK 要求。配置见 `buildSrc/src/main/java/infra/service/build/JavaConventions.java`。
+- 模块测试：`./gradlew :infra-service-provider:test --console=plain`；单类测试：`./gradlew :infra-service-provider:test --tests infra.service.provider.ServiceInterceptorTests --console=plain`。
+- 跨结果/API/两端调用链的修改：`./gradlew :infra-service-api:test :infra-service-client:test :infra-service-provider:test --console=plain`。
+- 文档检查：`./gradlew :infra-service-provider:javadoc --console=plain`，另运行 `git diff --check`。Javadoc 配置了 `failOnError = false`，任务成功不代表没有文档问题；外部链接可能让生成耗时较长。
 - 测试只包含 `*Tests` / `*Test` 类，使用 JUnit Platform；默认 Netty leak detection 为 `paranoid`。沿用 Gradle 测试配置，不手动另配 JVM opens。
 - 仓库优先解析 `mavenLocal()`，snapshot/dynamic 依赖缓存时间为零。依赖已缓存时可加 `--offline`；它不会阻止 Javadoc 工具访问外部文档链接。
 - `infra.test.app.context.InfraTest` 的应用上下文测试需要模块测试 classpath 包含 `cn.infra-tech:infra-app`；`infra-test` 单独不足。
@@ -23,10 +23,10 @@
 ## 代码边界
 
 - 已有 `.codegraph/` 索引，定位符号及调用链优先使用 CodeGraph；配置和文档用直接读取。
-- `today-service-api` 放共享请求元数据和结果契约；client/provider 各有自己的拦截链与上下文。两端同名 `InterceptorChain` / `DefaultInterceptorChain` 位于不同包，避免误导入。
+- `infra-service-api` 放共享请求元数据和结果契约；client/provider 各有自己的拦截链与上下文。两端同名 `InterceptorChain` / `DefaultInterceptorChain` 位于不同包，避免误导入。
 - provider 调用接线在 `ServiceProviderAutoConfiguration`；`ServiceMethodResolver` 构建并缓存 `InvocableMethod`，方法预绑定 `ReturnValueHandler`。调用级参数、attributes、metadata 属于 `RemoteRequest`，不能放进共享方法或不可变链节点。
 - 跨进程 `Metadata` 与本地 `AttributeAccessor` 分开。服务端在释放入站 Payload 前解码元数据，保存独立快照，不留已释放 ByteBuf 的 slice；本地 attributes 不自动发送。
-- provider 边界与扩展方式见 `today-service-provider/README.md`。公开接口不暴露 Mono 并不意味着默认实现已移除 Reactor；不要把未实现的流式接入或依赖移除写成完成状态。
+- provider 边界与扩展方式见 `infra-service-provider/README.md`。公开接口不暴露 Mono 并不意味着默认实现已移除 Reactor；不要把未实现的流式接入或依赖移除写成完成状态。
 
 ## 提交时机
 
@@ -60,7 +60,7 @@
 
 ### Issue tracker
 
-Issue 和规格放在 `today-tech/today-cloud` 的 GitHub Issues；读取或发布时参见 `docs/agents/issue-tracker.md`。
+Issue 和规格放在 `today-tech/infra-services` 的 GitHub Issues；读取或发布时参见 `docs/agents/issue-tracker.md`。
 
 ### Triage labels
 

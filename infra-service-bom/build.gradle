@@ -1,0 +1,24 @@
+description = "TODAY INFRA Services (Bill of Materials)"
+
+apply plugin: 'java-platform'
+
+apply from: "$rootDir/gradle/publications.gradle"
+
+dependencies {
+  constraints {
+    (parent.moduleProjects + parent.starterProjects).sort { "$it.name" }.each {
+      api it
+    }
+  }
+}
+
+publishing {
+  publications {
+    mavenJava(MavenPublication) {
+      artifactId = 'infra-service-bom'
+      from components.javaPlatform
+    }
+  }
+}
+
+apply from: "$rootDir/gradle/signing.gradle"

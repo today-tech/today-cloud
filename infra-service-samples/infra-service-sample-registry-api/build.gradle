@@ -1,0 +1,11 @@
+description = "TODAY Service Simple Registry API"
+
+
+dependencies {
+  implementation "cn.infra-tech:infra-service-core"
+  implementation 'cn.infra-tech:infra-starter-webmvc'
+  implementation 'cn.infra-tech:infra-starter-http-service'
+  implementation 'cn.infra-tech:infra-starter-restclient'
+
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+}

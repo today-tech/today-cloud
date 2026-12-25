@@ -36,12 +36,12 @@ dependencies {
 gradlePlugin {
   plugins {
     create("conventionsPlugin"){
-      id = "infra.cloud.conventions"
-      implementationClass = "infra.cloud.ConventionsPlugin"
+      id = "infra.service.conventions"
+      implementationClass = "infra.service.build.ConventionsPlugin"
     }
     create("optionalDependenciesPlugin"){
-      id = "infra.cloud.optional-dependencies"
-      implementationClass = "infra.cloud.optional.OptionalDependenciesPlugin"
+      id = "infra.service.optional-dependencies"
+      implementationClass = "infra.service.build.optional.OptionalDependenciesPlugin"
     }
   }
 }

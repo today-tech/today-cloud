@@ -1,0 +1,12 @@
+rootProject.name = 'infra-service-samples'
+
+include 'infra-service-samples-tests'
+include 'infra-service-samples-tests:infra-service-sample-registry-app'
+include 'infra-service-samples-tests:infra-service-sample-user-api'
+include 'infra-service-samples-tests:infra-service-sample-user-consumer'
+include 'infra-service-samples-tests:infra-service-sample-user-provider'
+include 'infra-service-sample-petclinic'
+include 'infra-service-sample-registry-api'
+include 'infra-service-sample-registry-server'
+include 'infra-service-sample-registry-discovery'
+include 'infra-service-sample-registry-registration'

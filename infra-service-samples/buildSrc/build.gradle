@@ -1,0 +1,26 @@
+plugins {
+  id 'java-gradle-plugin'
+}
+
+repositories {
+  mavenLocal()
+  maven { url = "https://central.sonatype.com/repository/maven-snapshots/" }
+  mavenCentral()
+  gradlePluginPortal()
+}
+
+def infraServiceVersion() {
+  Properties properties = new Properties()
+  try (def reader = new FileReader(file("../../gradle.properties"))) {
+    properties.load(reader)
+  }
+
+  return properties['version']
+}
+
+dependencies {
+  var version = infraServiceVersion()
+  implementation(platform("cn.infra-tech:infra-service-bom:$version"))
+  implementation "cn.infra-tech:infra-service-gradle-plugin:$version"
+}
+

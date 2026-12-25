@@ -1,8 +1,0 @@
-infra.beans.factory.support.DependencyResolvingStrategy=\
-    infra.cloud.client.annotation.ServiceDependencyResolvingStrategy
-
-
-infra.cloud.serialize.ArgumentSerialization=\
-  infra.cloud.serialize.support.SimpleValueArgumentSerialization
-
-

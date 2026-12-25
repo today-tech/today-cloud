@@ -1,0 +1,13 @@
+description = "TODAY INFRA Services registration API"
+
+dependencies {
+  api project(":infra-service-core")
+  api project(":infra-service-provider")
+
+  api 'cn.infra-tech:infra-core'
+  api 'cn.infra-tech:infra-context'
+
+
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+
+}

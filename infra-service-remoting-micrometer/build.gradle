@@ -1,0 +1,31 @@
+plugins {
+  id 'java-library'
+  id 'maven-publish'
+  id 'signing'
+}
+
+description = 'Micrometer observation for TODAY INFRA Services Remoting'
+
+dependencies {
+  api project(':infra-service-remoting')
+  api 'io.micrometer:micrometer-observation'
+  api 'io.micrometer:micrometer-core'
+  api 'io.micrometer:micrometer-tracing'
+
+  testImplementation testFixtures(project(':infra-service-remoting'))
+  testImplementation project(':infra-service-remoting-transport-tcp')
+  testImplementation project(':infra-service-remoting-transport-local')
+  testImplementation 'org.awaitility:awaitility'
+  testImplementation 'io.projectreactor:reactor-test'
+  testImplementation "io.micrometer:micrometer-test"
+  testImplementation "io.micrometer:micrometer-tracing-integration-test"
+
+  testRuntimeOnly 'ch.qos.logback:logback-classic'
+}
+
+jar {
+  manifest {
+    attributes("Automatic-Module-Name": "infra.service.remoting.micrometer")
+  }
+}
+

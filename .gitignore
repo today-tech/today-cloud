@@ -31,3 +31,4 @@
 **/target/**
 /buildSrc/build/*
 **/build/**
+!/buildSrc/src/main/java/infra/service/build/**

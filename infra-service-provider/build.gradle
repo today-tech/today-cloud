@@ -1,0 +1,20 @@
+description = "TODAY INFRA Services provider"
+
+
+dependencies {
+
+  api project(":infra-service-remoting")
+  api project(":infra-service-core")
+  api project(":infra-service-api")
+
+  optional 'cn.infra-tech:infra-context'
+  optional project(":infra-service-remoting-transport-tcp")
+
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+  testImplementation "io.projectreactor:reactor-test"
+  testImplementation project(":infra-service-client")
+  testImplementation project(":infra-service-remoting-transport-local")
+}
+
+// --add-opens=java.base/java.nio=ALL-UNNAMED
+//--add-opens=java.base/sun.nio.ch=ALL-UNNAMED

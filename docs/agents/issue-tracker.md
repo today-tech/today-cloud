@@ -1,6 +1,6 @@
 # Issue 跟踪：GitHub
 
-本仓库的 issue 和规格存放在 [today-tech/today-cloud 的 GitHub Issues](https://github.com/today-tech/today-cloud/issues)。在仓库根目录使用 `gh`。
+本仓库的 issue 和规格存放在 [today-tech/infra-services 的 GitHub Issues](https://github.com/today-tech/infra-services/issues)。在仓库根目录使用 `gh`。
 
 ## 常用操作
 

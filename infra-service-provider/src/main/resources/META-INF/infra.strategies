@@ -1,0 +1,2 @@
+infra.service.api.codec.ArgumentSerialization=\
+  infra.service.api.codec.support.SimpleValueArgumentSerialization

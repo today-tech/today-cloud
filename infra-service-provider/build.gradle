@@ -12,6 +12,8 @@ dependencies {
 
   annotationProcessor 'cn.infra-tech:infra-configuration-processor'
   testImplementation "io.projectreactor:reactor-test"
+  testImplementation "io.micrometer:micrometer-tracing-bridge-otel"
+  testImplementation "io.opentelemetry:opentelemetry-sdk-testing:1.49.0"
   testImplementation project(":infra-service-client")
   testImplementation project(":infra-service-remoting-transport-local")
 }

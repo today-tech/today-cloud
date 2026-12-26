@@ -21,6 +21,34 @@
 | `packWithExplicitFlowControl` | 对同一方法直接创建 `ClientInvocation`，在 `onReady` 中发送编号，`halfClose()` 后继续接收 `sealed`。直接调用跳过方法级拦截器，启动时显式传入 `shop-2`。 |
 | `sendPickupNotification` | 显式选择 `FIRE_AND_FORGET`，分别验证本地发送完成和服务端实际收到通知。 |
 
+## 业务元数据和调用链追踪
+
+[MetadataTracingExampleTests](../infra-service-provider/src/test/java/infra/service/examples/MetadataTracingExampleTests.java)
+复用包裹服务，演示两个 `ClientInterceptor` 如何向同一次请求写入不同的元数据。
+追踪示例使用 Micrometer Tracing、OpenTelemetry 和内存导出器，依赖只在测试中引入，无需启动 Collector。
+
+```sh
+./gradlew :infra-service-provider:test --tests infra.service.examples.MetadataTracingExampleTests --console=plain
+```
+
+1. `business` 写入 `tenant-id`、`locale`、中文仓库名和二进制标志。`setAttribute` 写入的本地属性留在客户端。
+2. `traceClient` 创建 CLIENT Span，使用 `propagator.inject(span.context(), request.getMetadata(), Metadata::add)`
+   注入 W3C `traceparent`、`tracestate` 和 `baggage`。`add` 追加条目，`get` 返回首个同名文本值，
+   因此由一个拦截器负责写入 `traceparent`，避免复制上游的旧值。
+3. `traceServer` 用 `propagator.extract(request.getMetadata(), Metadata::get)` 提取远端父上下文，
+   创建 SERVER Span。测试验证 `checkout → CLIENT → SERVER` 共享 Trace ID，且父 Span ID 逐级对应。
+4. `trace` 通过 `result.completion()` 结束 Span，区分成功、异常和取消。示例还验证了并发调用的
+   Baggage 隔离，以及响应流收到首条消息后 Span 保持打开，直到调用取消。
+
+示例覆盖一次 RPC。业务方法内继续调用下游服务时，还需在实际执行及异步切换处恢复当前上下文。
+仅在 `chain.proceed()` 外打开 Scope 无法覆盖延迟执行的服务方法。只传播允许跨服务传递的字段，
+避免把令牌、密码等敏感信息放进 Baggage。
+
+默认限制为 **64 个条目、编码后总计 8 KiB**，追踪字段和重复键也计入条目数。确需提高上限时，
+可在两端分别注册 `new DefaultMetadataCodec(32 * 1024, 256)` 作为 `MetadataCodec` Bean。
+[MetadataTests](../infra-service-api/src/test/java/infra/service/api/MetadataTests.java) 演示了条目上限、
+UTF-8 字节边界，以及只提高发送端上限时接收端的行为。
+
 ## 调用链
 
 客户端执行分为方法级入口与调用级 SPI：

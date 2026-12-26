@@ -66,6 +66,70 @@ class MetadataTests {
   }
 
   @Test
+  void defaultEntryLimitIncludesTracingFieldsAndCanBeRaisedOnBothPeers() {
+    var metadata = new Metadata()
+            .add("traceparent", "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01")
+            .add("tracestate", "shop=blue")
+            .add("baggage", "region=east");
+    for (int i = 1; i <= 61; i++) {
+      metadata.add("field-" + i, "value-" + i);
+    }
+    var defaults = new DefaultMetadataCodec();
+    var buffer = Unpooled.buffer();
+    try {
+      defaults.encode(metadata, buffer);
+      assertThat(defaults.decode(buffer).entries()).hasSize(64);
+      buffer.clear();
+
+      metadata.add("tenant-id", "shop-1");
+      assertThatThrownBy(() -> defaults.encode(metadata, buffer))
+              .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("entries");
+      assertThat(buffer.writerIndex()).isZero();
+
+      var sender = new DefaultMetadataCodec(32 * 1024, 256);
+      sender.encode(metadata, buffer);
+      assertThatThrownBy(() -> defaults.decode(buffer))
+              .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("entries");
+      var receiver = new DefaultMetadataCodec(32 * 1024, 256);
+      Metadata decoded = receiver.decode(buffer);
+      assertThat(decoded.entries()).hasSize(65);
+      assertThat(decoded.get("traceparent")).isEqualTo(metadata.get("traceparent"));
+      assertThat(decoded.get("field-61")).isEqualTo("value-61");
+      assertThat(decoded.get("tenant-id")).isEqualTo("shop-1");
+    }
+    finally {
+      buffer.release();
+    }
+  }
+
+  @Test
+  void defaultByteLimitCountsUtf8BytesAndWireOverhead() {
+    // One version byte, one byte for the registered name, and a two-byte length.
+    String value = "仓".repeat(2729) + "a";
+    var codec = new DefaultMetadataCodec();
+    var buffer = Unpooled.buffer();
+    try {
+      codec.encode(new Metadata().add("tenant-id", value), buffer);
+      assertThat(buffer.readableBytes()).isEqualTo(8192);
+      assertThat(codec.decode(buffer).get("tenant-id")).isEqualTo(value);
+      buffer.clear();
+
+      var oversized = new Metadata().add("tenant-id", value + "b");
+      assertThatThrownBy(() -> codec.encode(oversized, buffer))
+              .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("size limit");
+      assertThat(buffer.writerIndex()).isZero();
+
+      new DefaultMetadataCodec(32 * 1024, 64).encode(oversized, buffer);
+      assertThat(buffer.readableBytes()).isEqualTo(8193);
+      assertThatThrownBy(() -> codec.decode(buffer))
+              .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("size limit");
+    }
+    finally {
+      buffer.release();
+    }
+  }
+
+  @Test
   void rejectsMalformedInputAndLimitsWithoutModifyingOutput() {
     var buffer = Unpooled.buffer();
     try {

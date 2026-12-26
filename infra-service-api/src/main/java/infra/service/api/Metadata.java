@@ -63,6 +63,37 @@ public final class Metadata {
   }
 
   /**
+   * Replace all entries of the given name with one UTF-8 value at the first
+   * matching position, or append it if absent. Useful for propagation fields
+   * such as {@code traceparent} that must identify the current sender.
+   *
+   * @return this mutable metadata
+   * @throws IllegalStateException if this is an immutable snapshot
+   */
+  public Metadata set(String name, String value) {
+    Assert.state(mutable, "Metadata snapshot is immutable");
+    Assert.notNull(value, "value is required");
+    Entry replacement = new Entry(name, value.getBytes(StandardCharsets.UTF_8), false);
+    boolean replaced = false;
+    var iterator = entries.listIterator();
+    while (iterator.hasNext()) {
+      if (iterator.next().name.equals(name)) {
+        if (replaced) {
+          iterator.remove();
+        }
+        else {
+          iterator.set(replacement);
+          replaced = true;
+        }
+      }
+    }
+    if (!replaced) {
+      entries.add(replacement);
+    }
+    return this;
+  }
+
+  /**
    * Append binary data; the supplied array is copied.
    */
   public Metadata addBinary(String name, byte[] value) {

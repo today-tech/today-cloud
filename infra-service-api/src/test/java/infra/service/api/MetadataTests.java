@@ -53,6 +53,22 @@ class MetadataTests {
   }
 
   @Test
+  void settingTraceContextReplacesAllOldValuesAndPreservesUnrelatedEntries() {
+    var metadata = new Metadata().add("traceparent", "old").add("custom", "first")
+            .add("traceparent", "stale").addBinary("flags", new byte[] { 1 }).add("custom", "second");
+    Metadata original = metadata.snapshot();
+    metadata.set("traceparent", "current").set("tracestate", "shop=blue");
+    assertThat(original.get("traceparent")).isEqualTo("old");
+    assertThat(metadata.get("traceparent")).isEqualTo("current");
+    assertThat(metadata.get("tracestate")).isEqualTo("shop=blue");
+    assertThat(metadata.getBinary("flags")).containsExactly((byte) 1);
+    assertThat(metadata.get("custom")).isEqualTo("first");
+    assertThat(metadata.entries()).extracting(Metadata.Entry::name)
+            .containsExactly("traceparent", "custom", "flags", "custom", "tracestate");
+    assertThatThrownBy(() -> original.set("traceparent", "another")).isInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
   void compactKnownNamesAndEmptyMetadata() {
     var buffer = Unpooled.buffer();
     try {

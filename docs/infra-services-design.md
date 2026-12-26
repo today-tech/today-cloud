@@ -35,6 +35,7 @@ POM 的 `organization.name` 与 `organization.url` 写 `INFRA Tech` 和 `https:/
 | `infra-service-api` | `infra.service.api`：调用结果、调用元数据、服务接口与方法信息；`.rpc` 和 `.codec`：共享报文类型与 RPC 编解码契约。 |
 | `infra-service-client` | `infra.service.client`：代理、客户端拦截链、调用执行；`.annotation` 放 `@ServiceReference`，`.config` 放自动配置，`.codec` 放客户端请求编码与响应解码。 |
 | `infra-service-provider` | `infra.service.provider`：服务暴露、方法解析、服务端拦截链、执行与编解码；`.config` 放自动配置。 |
+| `infra-service-micrometer` | `infra.service.micrometer`：RPC 方法级 Observation、指标约定和追踪上下文传播；`.client`、`.provider` 分别接入两端拦截链，`.config` 放自动配置。 |
 | `infra-service-discovery` | `infra.service.discovery`、`.config`、`.simple`：`DiscoveryClient`、组合发现与静态实例配置。 |
 | `infra-service-registration` | `infra.service.registration`、`.config`、`.event`：`ServiceRegistry`、注册与注销的应用生命周期及事件。 |
 | `infra-service-codec` | `infra.service.codec`：通用序列化契约；`.msgpack` 和 `.format`：MessagePack 读写、格式和异常。 |
@@ -42,7 +43,7 @@ POM 的 `organization.name` 与 `organization.url` 写 `INFRA Tech` 和 `https:/
 | `infra-service-remoting-transport-tcp` | `infra.service.remoting.transport.tcp` 和 `infra.service.remoting.transport.netty` 及其子包：TCP 适配。 |
 | `infra-service-remoting-transport-local` | `infra.service.remoting.transport.local`：进程内传输与集成测试。 |
 | `infra-service-remoting-transport-websocket` | `infra.service.remoting.transport.websocket`：WebSocket 传输。 |
-| `infra-service-remoting-micrometer` | `infra.service.remoting.micrometer` 及其子包：Micrometer 观察、指标和追踪接入。 |
+| `infra-service-remoting-micrometer` | `infra.service.remoting.micrometer` 及其子包：Remoting 协议和连接层的指标与追踪接入。 |
 | `infra-service-dynamic-config` | `infra.service.config`：动态属性及其注入，实验模块。 |
 | `infra-service-gateway` | 预留 `infra.service.gateway`；现有工程只有构建占位。 |
 | `infra-service-starter-client`、`infra-service-starter-provider` | 分别聚合调用方和提供方的依赖。无 Java 包。 |
@@ -71,6 +72,7 @@ POM 的 `organization.name` 与 `organization.url` 写 `INFRA Tech` 和 `https:/
 ```text
 client       -> api, core, codec, discovery, remoting, remoting-transport-tcp
 provider     -> api, core, codec, remoting, remoting-transport-tcp
+micrometer   -> api, client（可选）, provider（可选）
 registration -> api, core
 discovery    -> core
 api          -> codec
@@ -93,6 +95,7 @@ Gradle 只用 `api` 暴露公开签名需要的依赖，例如 `ArgumentSerializ
 | --- | --- |
 | 客户端 | `infra.service.client.request-timeout` |
 | 服务端 | `infra.service.server.port`、`infra.service.server.resume.enabled` |
+| [RPC 观测](../infra-service-micrometer/README.md) | `infra.service.observation.enabled`、`infra.service.observation.client.enabled`、`infra.service.observation.provider.enabled` |
 | 发现 | `infra.service.discovery.enabled`、`infra.service.discovery.simple.instances` |
 | 注册生命周期 | `infra.service.registration.enabled`、`infra.service.registration.fail-fast` |
 | 本地地址选择 | `infra.service.inet.use-only-site-local-interfaces` |

@@ -22,6 +22,7 @@ import infra.service.codec.msgpack.MessagePackReader;
 import infra.service.api.DefaultMetadataCodec;
 import infra.service.api.InvocationResult;
 import infra.service.api.InvocationResults;
+import infra.service.api.InvocationType;
 import infra.service.api.Metadata;
 import infra.service.api.MetadataCodec;
 import infra.service.api.SingleInvocationResult;
@@ -71,16 +72,10 @@ public class ServiceChannelHandler implements Channel {
   public Mono<Payload> requestResponse(Payload payload) {
     final RemoteRequest request;
     try {
-      Metadata metadata = payload.hasMetadata() ? metadataCodec.decode(payload.metadata()) : Metadata.empty();
-      RemoteRequest decoded = requestDeserializer.deserialize(new MessagePackReader(payload.data()));
-      request = metadata.isEmpty() ? decoded : new RemoteRequest(decoded.getMethod(), decoded.getArguments(),
-              decoded.getServiceObject(), metadata);
+      request = decodeRequest(payload, InvocationType.REQUEST_RESPONSE);
     }
     catch (Throwable e) {
       return Mono.error(e);
-    }
-    finally {
-      payload.release();
     }
     final InvocationResult result;
     try {
@@ -105,7 +100,7 @@ public class ServiceChannelHandler implements Channel {
   public Flux<Payload> requestStream(Payload payload) {
     final RemoteRequest request;
     try {
-      request = decodeRequest(payload);
+      request = decodeRequest(payload, InvocationType.RESPONSE_STREAMING);
     }
     catch (Throwable error) {
       Exceptions.throwIfFatal(error);
@@ -150,6 +145,7 @@ public class ServiceChannelHandler implements Channel {
         }
       });
       RemoteRequest request = new RemoteRequest(method, new Object[] { values }, method.getServiceObject(), metadata);
+      request.setInvocationType(InvocationType.DUPLEX_STREAMING);
       return streamResponse(request);
     }, true).doOnDiscard(Payload.class, payload -> {
       if (payload.refCnt() > 0) {
@@ -162,7 +158,7 @@ public class ServiceChannelHandler implements Channel {
   public Mono<Void> fireAndForget(Payload payload) {
     final RemoteRequest request;
     try {
-      request = decodeRequest(payload);
+      request = decodeRequest(payload, InvocationType.FIRE_AND_FORGET);
     }
     catch (Throwable error) {
       Exceptions.throwIfFatal(error);
@@ -178,12 +174,15 @@ public class ServiceChannelHandler implements Channel {
     });
   }
 
-  private RemoteRequest decodeRequest(Payload payload) {
+  private RemoteRequest decodeRequest(Payload payload, InvocationType type) {
     try {
       Metadata metadata = payload.hasMetadata() ? metadataCodec.decode(payload.metadata()) : Metadata.empty();
       RemoteRequest request = requestDeserializer.deserialize(new MessagePackReader(payload.data()));
-      return metadata.isEmpty() ? request : new RemoteRequest(request.getMethod(), request.getArguments(),
-              request.getServiceObject(), metadata);
+      if (!metadata.isEmpty()) {
+        request = new RemoteRequest(request.getMethod(), request.getArguments(), request.getServiceObject(), metadata);
+      }
+      request.setInvocationType(type);
+      return request;
     }
     finally {
       payload.release();

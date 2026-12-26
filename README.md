@@ -209,6 +209,7 @@ TODAY INFRA Services
 ├── infra-service-api
 ├── infra-service-client
 ├── infra-service-provider
+├── infra-service-micrometer
 ├── infra-service-discovery
 ├── infra-service-registration
 ├── infra-service-codec
@@ -228,6 +229,7 @@ TODAY INFRA Services
 - `infra-service-api` 只放调用契约、结果、Metadata 和公共编解码契约；
 - `infra-service-client` 只处理调用方代理、请求和调用结果；
 - `infra-service-provider` 只处理服务暴露、方法执行和响应；
+- [`infra-service-micrometer`](infra-service-micrometer/README.md) 为 RPC 方法调用记录指标并传播追踪上下文；
 - `infra-service-discovery` 只负责查找实例；
 - `infra-service-registration` 只负责登记实例及其生命周期；
 - `infra-service-remoting` 只负责传输协议、连接和帧；

@@ -18,8 +18,9 @@ package infra.service.provider;
 
 import org.jspecify.annotations.Nullable;
 
-import infra.service.api.Metadata;
 import infra.core.DefaultAttributeAccessor;
+import infra.service.api.InvocationType;
+import infra.service.api.Metadata;
 
 /**
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
@@ -35,6 +36,8 @@ public class RemoteRequest extends DefaultAttributeAccessor {
 
   private final Metadata metadata;
 
+  private @Nullable InvocationType invocationType;
+
   public RemoteRequest(InvocableMethod method, @Nullable Object @Nullable [] args, ServiceObject serviceObject) {
     this(method, args, serviceObject, Metadata.empty());
   }
@@ -47,9 +50,24 @@ public class RemoteRequest extends DefaultAttributeAccessor {
     this.metadata = metadata.snapshot();
   }
 
-  /** Return immutable, buffer-independent cross-process metadata. */
+  /**
+   * Return immutable, buffer-independent cross-process metadata.
+   */
   public Metadata getMetadata() {
     return metadata;
+  }
+
+  /**
+   * Return the interaction selected by the transport, or {@code null} for a
+   * request created without transport information. The method signature alone
+   * cannot distinguish fire-and-forget from a void request-response call.
+   */
+  public @Nullable InvocationType getInvocationType() {
+    return invocationType;
+  }
+
+  void setInvocationType(InvocationType invocationType) {
+    this.invocationType = invocationType;
   }
 
   @Nullable

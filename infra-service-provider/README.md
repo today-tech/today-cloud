@@ -46,12 +46,15 @@ InvocationResult result = requestExecutor.execute(request);
 `Metadata` 用于显式传递调用元数据，与 `AttributeAccessor` 的本地属性独立。
 支持 UTF-8 文本、二进制值和同名多值；`entries()` 按添加顺序访问所有条目，
 `get(name)` / `getBinary(name)` 返回首个对应类型的值。
+`set(name, value)` 用一个文本值替换全部同名条目。使用 [infra-service-micrometer](../infra-service-micrometer/README.md)
+和 Micrometer 的传播 Handler 时，由 Handler 写入和提取追踪字段，业务拦截器只需处理自己的元数据。
+`RemoteRequest.getInvocationType()` 返回 Remoting 收到的交互类型，独立构造的请求可能返回 `null`。
 
-客户端通过 `ClientInterceptor` 写入：
+手动传播时，客户端通过 `ClientInterceptor` 写入：
 
 ```java
 ClientInterceptor propagation = (invocation, chain) -> {
-  invocation.getMetadata().add("traceparent", traceparent);
+  invocation.getMetadata().set("traceparent", traceparent);
   invocation.getMetadata().add("tenant-id", tenantId);
   invocation.getMetadata().addBinary("custom-bin", binaryValue);
   return chain.proceed(invocation);

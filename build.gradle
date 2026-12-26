@@ -1,39 +1,38 @@
-/*
- * Copyright 2021 - 2024 the original author or authors.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see [http://www.gnu.org/licenses/]
- */
-
 plugins {
   id 'de.undercouch.download' version '5.4.0'
+  id "io.github.gradle-nexus.publish-plugin" version "2.0.0"
 }
 
 ext {
-  configProjects = [project(":today-cloud-bom"), project(":today-cloud-dependencies")]
-  javaProjects = subprojects - configProjects
-  samplesProjects = subprojects.findAll { it.path.startsWith(":today-cloud-samples") }
+  isSnapshot = version.endsWith('SNAPSHOT')
+  isReleaseVersion = !isSnapshot
+
+  configProjects = [project(":infra-service-bom"), project(":infra-service-dependencies")]
+  starterProjects = [project(":infra-service-starter-client"), project(":infra-service-starter-provider")]
+  buildProjects = [project(":infra-service-build")]
+  javaProjects = subprojects - configProjects - starterProjects - buildProjects
+  samplesProjects = subprojects.findAll { it.path.startsWith(":infra-service-samples") }
   moduleProjects = javaProjects - samplesProjects
 }
 
 configure(allprojects) {
-  group = "cn.taketoday.cloud"
+  group = "cn.infra-tech"
+
+  if (it.hasProperty("skipDocs")) {
+    it.afterEvaluate {
+      it.getTasks().matching(task -> {
+        return JavaBasePlugin.DOCUMENTATION_GROUP == task.getGroup()
+            || "distribution" == task.getGroup()
+      }).forEach(task -> task.setEnabled(false))
+    }
+  }
 
   repositories {
     mavenLocal()
     mavenCentral()
-    maven { url "https://repo.spring.io/milestone" }
-    if (version.endsWith('-SNAPSHOT')) {
+    if (isSnapshot) {
+      maven { url = "https://central.sonatype.com/repository/maven-snapshots/" }
+      maven { url "https://repo.spring.io/milestone" }
       maven { url "https://repo.spring.io/snapshot" }
     }
   }
@@ -48,7 +47,7 @@ configure(allprojects) {
 configure(javaProjects) {
   apply plugin: "java"
   apply plugin: 'infra.application'
-  apply plugin: 'infra.cloud.conventions'
+  apply plugin: 'infra.service.conventions'
 
   if (it.hasProperty("code-coverage")) {
     apply plugin: 'jacoco'
@@ -64,6 +63,8 @@ configure(javaProjects) {
     testImplementation("org.mockito:mockito-core")
     testImplementation("org.mockito:mockito-junit-jupiter")
     testImplementation("org.assertj:assertj-core")
+    testImplementation("cn.infra-tech:infra-test")
+    testImplementation("cn.infra-tech:infra-test-support")
     testImplementation 'org.projectlombok:lombok'
     testAnnotationProcessor("org.projectlombok:lombok")
 
@@ -71,14 +72,46 @@ configure(javaProjects) {
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testRuntimeOnly("org.junit.platform:junit-platform-suite-engine")
+
+    // 去除 测试警告
+    testRuntimeOnly("com.google.code.findbugs:jsr305")
+    testRuntimeOnly("com.google.code.findbugs:findbugs")
+    testRuntimeOnly('org.jboss.logging:jboss-logging:3.5.3.Final')
+
+    // JSR-305 only used for non-required meta-annotations
+    compileOnly("com.google.code.findbugs:jsr305")
+    compileOnly("com.google.code.findbugs:findbugs")
+    compileOnly('org.jboss.logging:jboss-logging:3.5.3.Final')
   }
 }
 
 configure(moduleProjects) {
-  apply from: "${rootDir}/gradle/cloud-module.gradle"
+  apply from: "${rootDir}/gradle/service-module.gradle"
+  tasks.matching { task ->
+    ["infraJar", "infraWar", "infraRun", "infraTestRun", "infraStartScripts", "infraDistTar", "infraDistZip", "run", "startScripts", "distTar", "distZip", "installDist"].contains(task.name)
+  }.configureEach {
+    enabled = false
+  }
+}
+
+configure(starterProjects) {
+  apply from: "${rootDir}/gradle/service-starter.gradle"
 }
 
 configure(rootProject) {
-  description = "TODAY Cloud"
+  description = "TODAY INFRA Services"
 }
 
+nexusPublishing {
+  String repoUsername = project.properties["repoUsername"] ?: System.getenv("SNAPSHOTS_USERNAME")
+  String repoPassword = project.properties["repoPassword"] ?: System.getenv("SNAPSHOTS_TOKEN")
+
+  repositories {
+    sonatype {
+      username.set(repoUsername)
+      password.set(repoPassword)
+      nexusUrl.set(uri("https://ossrh-staging-api.central.sonatype.com/service/local/"))
+      snapshotRepositoryUrl.set(uri("https://central.sonatype.com/repository/maven-snapshots/"))
+    }
+  }
+}

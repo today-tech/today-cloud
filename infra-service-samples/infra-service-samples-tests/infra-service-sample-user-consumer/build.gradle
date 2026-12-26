@@ -1,0 +1,20 @@
+description = "Demo Client"
+
+
+dependencies {
+  implementation "cn.infra-tech:infra-service-client"
+  implementation "cn.infra-tech:infra-service-remoting-transport-tcp"
+
+  implementation project(":infra-service-samples-tests:infra-service-sample-user-api")
+
+  implementation 'cn.infra-tech:infra-starter-webmvc'
+  implementation 'cn.infra-tech:infra-starter-application'
+  implementation 'cn.infra-tech:infra-starter-json'
+  implementation 'cn.infra-tech:infra-starter-netty-server'
+  implementation 'ch.qos.logback:logback-classic'
+
+  implementation "com.google.protobuf:protobuf-java"
+
+  implementation project(":infra-service-sample-registry-discovery")
+
+}

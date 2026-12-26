@@ -1,0 +1,10 @@
+description = "TODAY INFRA Services dynamic configuration"
+
+dependencies {
+  implementation "cn.infra-tech:infra-core"
+  implementation 'cn.infra-tech:infra-app'
+
+  testImplementation "cn.infra-tech:infra-test"
+
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+}

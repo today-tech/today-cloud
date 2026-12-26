@@ -1,0 +1,24 @@
+
+infra:
+  profiles:
+    active: dev
+  service:
+    samples:
+      registry:
+        simple:
+          uri: http://localhost:9000
+
+logging:
+  level:
+    root: info
+    web: trace
+    cn.taketoday.demo: debug
+    infra.service.client: debug
+
+
+server:
+  netty:
+    shutdown:
+      quiet-period: 0
+      unit: seconds
+      timeout: 2

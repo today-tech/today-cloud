@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="RegistryApplication" type="InfraApplicationConfigurationType" factoryName="Infra">
+    <option name="ACTIVE_PROFILES" />
+    <option name="MAIN_CLASS_NAME" value="cn.taketoday.demo.RegistryApplication" />
+    <module name="infra-service-samples.infra-service-samples-tests.infra-service-sample-registry-app.main" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

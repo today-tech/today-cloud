@@ -1,0 +1,26 @@
+description = "TODAY INFRA Services WebSocket transport based on Netty"
+
+
+dependencies {
+  api(project(":infra-service-remoting"))
+
+  api "io.projectreactor.netty:reactor-netty-core"
+  api "io.projectreactor.netty:reactor-netty-http"
+
+  optional 'io.netty:netty-transport'
+  optional 'io.netty:netty-codec'
+  optional 'io.netty:netty-handler'
+  optional 'io.netty:netty-transport-classes-epoll'
+
+  testImplementation 'io.projectreactor:reactor-test'
+  testImplementation project(":infra-service-remoting-transport-tcp")
+
+  testRuntimeOnly 'org.bouncycastle:bcpkix-jdk15on:1.70'
+  testRuntimeOnly 'ch.qos.logback:logback-classic'
+//  testRuntimeOnly 'io.netty:netty-tcnative-boringssl-static' + os_suffix
+
+  testImplementation testFixtures(project(":infra-service-remoting"))
+
+
+}
+

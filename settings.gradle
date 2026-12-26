@@ -6,32 +6,46 @@ pluginManagement {
   }
 }
 
+plugins {
+  id("com.gradle.enterprise") version("3.14.1")
+}
+
+gradleEnterprise {
+  if (System.getenv("CI") != null || Boolean.getBoolean("CI")) {
+    buildScan {
+      publishAlways()
+      termsOfServiceUrl = "https://gradle.com/terms-of-service"
+      termsOfServiceAgree = "yes"
+    }
+  }
+}
+
 // A Java library for studying to create a microservices framework like Spring Cloud.
 
-rootProject.name = 'today-cloud'
+rootProject.name = 'infra-services'
 
-include 'today-cloud-bom'
-include 'today-cloud-dependencies'
+include 'infra-service-bom'
+include 'infra-service-dependencies'
 
-include 'today-cloud-core'
-include 'today-cloud-gateway'
-include 'today-cloud-config-server'
-include 'today-cloud-config-server-etcd'
+include 'infra-service-core'
+include 'infra-service-gateway'
+include 'infra-service-dynamic-config'
 
-include 'today-service-client'
-include 'today-service-provider'
-include 'today-service-registry'
+include 'infra-service-api'
+include 'infra-service-client'
+include 'infra-service-provider'
+include 'infra-service-micrometer'
+include 'infra-service-discovery'
+include 'infra-service-registration'
+include 'infra-service-codec'
 
-include 'today-remoting'
-include 'today-remoting-transport-tcp'
-include 'today-remoting-transport-local'
+include 'infra-service-remoting'
+include 'infra-service-remoting-micrometer'
+include 'infra-service-remoting-transport-tcp'
+include 'infra-service-remoting-transport-local'
+include 'infra-service-remoting-transport-websocket'
 
-// Samples
+include 'infra-service-build:infra-service-gradle-plugin'
 
-include 'today-cloud-samples:demo-tests:demo-registry'
-include 'today-cloud-samples:demo-tests:demo-user-api'
-include 'today-cloud-samples:demo-tests:demo-user-rest'
-include 'today-cloud-samples:demo-tests:demo-user-service'
-include 'today-cloud-samples:today-petclinic'
-include 'today-service-registry-etcd'
-
+include 'infra-service-starter-client'
+include 'infra-service-starter-provider'

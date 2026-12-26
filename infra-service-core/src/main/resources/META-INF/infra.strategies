@@ -1,0 +1,1 @@
+infra.app.env.EnvironmentPostProcessor=infra.service.core.net.HostInfoEnvironmentPostProcessor

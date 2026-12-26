@@ -1,0 +1,18 @@
+description = "Demo User Service"
+
+dependencies {
+  implementation "cn.infra-tech:infra-service-provider"
+
+  implementation project(":infra-service-samples-tests:infra-service-sample-user-api")
+  implementation project(":infra-service-sample-registry-registration")
+
+//  implementation 'cn.taketoday:infra-starter-web'
+//  implementation 'cn.taketoday:infra-starter-netty-server'
+  implementation 'cn.infra-tech:infra-starter-logback'
+  implementation 'cn.infra-tech:infra-starter-application'
+
+//  implementation "com.google.protobuf:protobuf-java"
+
+  implementation "cn.infra-tech:infra-service-remoting-transport-tcp"
+
+}

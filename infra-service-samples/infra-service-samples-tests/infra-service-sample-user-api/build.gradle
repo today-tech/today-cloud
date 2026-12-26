@@ -1,0 +1,24 @@
+description = "Demo User API"
+
+dependencies {
+  implementation 'cn.infra-tech:infra-context'
+
+  compileOnly("org.projectlombok:lombok")
+  annotationProcessor("org.projectlombok:lombok")
+
+}
+
+jar {
+  manifest.attributes["Specification-Title"] = project.name
+  manifest.attributes["Specification-Version"] = project.version
+  manifest.attributes["Specification-Vendor"] = 'INFRA Tech'
+  manifest.attributes["Specification-Vendor-Id"] = 'cn.infra-tech'
+}
+
+serviceMetadata {
+
+  additional = [
+      "demo": "demo"
+  ]
+
+}

@@ -1,0 +1,18 @@
+description = "TODAY INFRA Services client"
+
+
+dependencies {
+  api project(":infra-service-remoting")
+  api project(":infra-service-core")
+  api project(":infra-service-api")
+  api project(":infra-service-discovery")
+
+  optional "cn.infra-tech:infra-context"
+  optional project(":infra-service-remoting-transport-tcp")
+
+  testImplementation "cn.infra-tech:infra-test"
+  testImplementation "cn.infra-tech:infra-app"
+  testImplementation "io.projectreactor:reactor-test"
+//  testImplementation project(":infra-service-samples:infra-service-samples-tests:infra-service-sample-user-api")
+
+}

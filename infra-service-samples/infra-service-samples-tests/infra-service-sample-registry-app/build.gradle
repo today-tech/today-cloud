@@ -1,0 +1,19 @@
+description = "Demo Service Registry"
+
+apply plugin: "java"
+apply plugin: "infra.application"
+
+//infraJar {
+//  enabled = false
+//}
+
+dependencies {
+  implementation project(":infra-service-sample-registry-server")
+
+  implementation 'cn.infra-tech:infra-starter-webmvc'
+  implementation 'cn.infra-tech:infra-starter-netty-server'
+  implementation 'cn.infra-tech:infra-starter-application'
+  implementation 'ch.qos.logback:logback-classic'
+
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+}

@@ -1,0 +1,5 @@
+infra.service.api.codec.ReturnValueDeserializer=\
+  infra.service.api.codec.support.SerializableReturnValueSerialization
+
+infra.service.api.codec.ReturnValueSerializer=\
+  infra.service.api.codec.support.SerializableReturnValueSerialization

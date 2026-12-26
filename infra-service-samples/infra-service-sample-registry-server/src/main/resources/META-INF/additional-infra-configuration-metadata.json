@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "infra.service.samples.registry.simple.path",
+      "type": "java.lang.String",
+      "description": "HTTP path of the simple service registry.",
+      "defaultValue": "/services"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+description = "TODAY INFRA Services codec API and MessagePack implementation"
+
+dependencies {
+  api "cn.infra-tech:infra-core"
+  api "io.netty:netty-buffer"
+}

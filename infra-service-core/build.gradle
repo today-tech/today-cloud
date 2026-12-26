@@ -1,0 +1,11 @@
+description = "TODAY INFRA Services Core Technologies"
+
+dependencies {
+  api 'cn.infra-tech:infra-core'
+
+  optional 'cn.infra-tech:infra-app'
+
+  implementation 'cn.infra-tech:infra-context'
+
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+}

@@ -1,0 +1,10 @@
+description = "Demo Tests"
+
+dependencies {
+
+}
+
+configure(subprojects) {
+  apply plugin: 'cn.infra-tech.service'
+
+}

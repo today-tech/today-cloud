@@ -1,0 +1,16 @@
+description = "TODAY INFRA Services API"
+
+
+dependencies {
+  api project(":infra-service-remoting")
+  api project(":infra-service-core")
+  api project(":infra-service-codec")
+
+  implementation 'cn.infra-tech:infra-beans'
+  implementation 'cn.infra-tech:infra-context'
+
+  optional "com.google.protobuf:protobuf-java"
+  testImplementation "io.projectreactor:reactor-test"
+
+//  testImplementation project(":infra-service-samples:infra-service-samples-tests:infra-service-sample-user-api")
+}

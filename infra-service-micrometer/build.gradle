@@ -1,0 +1,18 @@
+description = 'Micrometer observation for TODAY INFRA Services RPC'
+
+dependencies {
+  api project(':infra-service-api')
+  api 'io.micrometer:micrometer-observation'
+  implementation 'io.micrometer:context-propagation'
+
+  optional project(':infra-service-client')
+  optional project(':infra-service-provider')
+  optional 'cn.infra-tech:infra-context'
+
+  testImplementation project(':infra-service-remoting-transport-local')
+  testImplementation 'cn.infra-tech:infra-app'
+  testImplementation 'io.micrometer:micrometer-core'
+  testImplementation 'io.micrometer:micrometer-tracing-bridge-otel'
+  testImplementation 'io.opentelemetry:opentelemetry-sdk-testing:1.49.0'
+  testImplementation 'io.projectreactor:reactor-test'
+}

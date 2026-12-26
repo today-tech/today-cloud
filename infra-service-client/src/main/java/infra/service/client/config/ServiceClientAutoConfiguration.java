@@ -32,10 +32,14 @@ import infra.service.api.MetadataCodec;
 import infra.service.api.ServiceInterfaceMetadataProvider;
 import infra.service.api.ServiceMetadataProvider;
 import infra.service.client.ClientInterceptor;
+import infra.service.client.ClientInvocationChannel;
+import infra.service.client.ClientInvocationInterceptor;
+import infra.service.client.ClientInvocations;
 import infra.service.client.DefaultRemotingOperationsProvider;
 import infra.service.client.DefaultServiceInterfaceMetadataProvider;
 import infra.service.client.DefaultServiceProxyFactory;
 import infra.service.client.RemotingOperationsProvider;
+import infra.service.client.RemotingClientInvocationChannel;
 import infra.service.client.ReturnValueResolver;
 import infra.service.client.ServiceClientProperties;
 import infra.service.client.ServiceInterfaceMethod;
@@ -73,14 +77,21 @@ public final class ServiceClientAutoConfiguration {
   }
 
   @Component
-  public static ServiceInvoker serviceInvoker(List<ClientInterceptor> interceptors, RemotingOperationsProvider remotingOperationsProvider,
+  public static ServiceInvoker serviceInvoker(List<ClientInterceptor> interceptors, ClientInvocationChannel channel,
+          List<ClientInvocationInterceptor> invocationInterceptors) {
+    return new ServiceMethodInvoker(interceptors, ClientInvocations.intercept(channel, invocationInterceptors));
+  }
+
+  @Component
+  @ConditionalOnMissingBean
+  public static ClientInvocationChannel clientInvocationChannel(RemotingOperationsProvider remotingOperationsProvider,
           RequestSerializer requestSerializer, ResponseDeserializer responseDeserializer, ServiceClientProperties properties,
           ObjectProvider<MetadataCodec> metadataCodec) {
-    var invoker = new ServiceMethodInvoker(interceptors, remotingOperationsProvider, ByteBufAllocator.DEFAULT,
+    var channel = new RemotingClientInvocationChannel(remotingOperationsProvider, ByteBufAllocator.DEFAULT,
             requestSerializer, responseDeserializer);
-    invoker.setRequestTimeout(properties.getRequestTimeout());
-    invoker.setMetadataCodec(metadataCodec.getIfAvailable(DefaultMetadataCodec::new));
-    return invoker;
+    channel.setRequestTimeout(properties.getRequestTimeout());
+    channel.setMetadataCodec(metadataCodec.getIfAvailable(DefaultMetadataCodec::new));
+    return channel;
   }
 
   @Component

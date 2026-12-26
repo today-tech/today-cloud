@@ -16,18 +16,18 @@
 
 package infra.service.client;
 
-import infra.service.api.InvocationResult;
-import infra.core.DefaultAttributeAccessor;
-import infra.service.remoting.Payload;
-
 /**
- * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
- * @since 1.0 2025/8/9 16:17
+ * Decorates a call before start, including its listener by overriding start.
+ * Shared interceptor instances must be thread-safe and must not start calls.
+ *
+ * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
+ * @since 1.0 2026/10/8
  */
-abstract class AbstractInvocationResult extends DefaultAttributeAccessor implements InvocationResult {
+@FunctionalInterface
+public interface ClientInvocationInterceptor {
 
-  protected final Object deserialize(Payload payload) {
-    return null;
-  }
-
+  /**
+   * Return a new call or a wrapper of the next channel's unstarted call.
+   */
+  ClientInvocation intercept(ClientRequest request, ClientInvocationChannel next);
 }

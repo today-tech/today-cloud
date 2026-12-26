@@ -16,37 +16,22 @@
 
 package infra.service.client;
 
-import org.jspecify.annotations.Nullable;
-import org.reactivestreams.Publisher;
-
 import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.TimeoutException;
 
-import infra.service.api.DefaultMetadataCodec;
 import infra.service.api.InvocationResult;
-import infra.service.api.Metadata;
 import infra.service.api.MetadataCodec;
-import infra.service.api.StreamElementParameter;
-import infra.service.client.ServiceTimeoutException;
-import infra.service.codec.msgpack.MessagePackWriter;
+import infra.service.api.StreamingInvocationResult;
 import infra.service.client.codec.RequestSerializer;
 import infra.service.client.codec.ResponseDeserializer;
-import infra.core.MethodParameter;
-import infra.service.remoting.Payload;
-import infra.service.remoting.RemotingOperations;
-import infra.service.remoting.util.ByteBufPayload;
 import infra.util.Assert;
-import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 
 /**
  * Invokes service methods by handling different invocation types such as fire-and-forget,
- * request-response, response streaming, and duplex streaming. This class manages the
- * serialization of requests, deserialization of responses, and interacts with remoting
- * operations to execute remote procedure calls (RPC).
+ * request-response, response streaming, and duplex streaming. The channel owns
+ * serialization and transport; this entry point completes result interception
+ * before establishing the single invocation subscription.
  *
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  * @since 1.0 2021/7/4 01:58
@@ -55,126 +40,57 @@ public class ServiceMethodInvoker implements ServiceInvoker {
 
   private final InterceptorChain chain;
 
-  private final RemotingOperationsProvider remotingOperationsProvider;
+  private final ClientInvocationChannel channel;
 
-  private final ByteBufAllocator allocator;
-
-  private final RequestSerializer requestSerializer;
-
-  private final ResponseDeserializer responseDeserializer;
-
-  private Duration requestTimeout = Duration.ofSeconds(30);
-
-  private MetadataCodec metadataCodec = new DefaultMetadataCodec();
-
+  /**
+   * Set the codec on a directly configured remoting channel. Configure a custom
+   * or decorated channel before passing it to the invoker.
+   *
+   * @throws IllegalStateException if the channel is not a remoting channel
+   */
   public void setMetadataCodec(MetadataCodec metadataCodec) {
-    Assert.notNull(metadataCodec, "metadataCodec is required");
-    this.metadataCodec = metadataCodec;
+    remotingChannel().setMetadataCodec(metadataCodec);
   }
 
   /**
    * Set the deadline for a request-response subscription, including connection acquisition.
+   *
+   * @throws IllegalStateException if the channel is not a remoting channel
    */
   public void setRequestTimeout(Duration requestTimeout) {
-    Assert.notNull(requestTimeout, "requestTimeout is required");
-    Assert.isTrue(!requestTimeout.isZero() && !requestTimeout.isNegative(), "requestTimeout must be positive");
-    this.requestTimeout = requestTimeout;
+    remotingChannel().setRequestTimeout(requestTimeout);
+  }
+
+  private RemotingClientInvocationChannel remotingChannel() {
+    Assert.state(channel instanceof RemotingClientInvocationChannel,
+            "Configure the custom or decorated channel directly");
+    return (RemotingClientInvocationChannel) channel;
   }
 
   public ServiceMethodInvoker(List<ClientInterceptor> interceptors, RemotingOperationsProvider remotingOperationsProvider,
           ByteBufAllocator allocator, RequestSerializer requestSerializer, ResponseDeserializer responseDeserializer) {
-    this.chain = new DefaultInterceptorChain(interceptors, new RemoteInvocation());
-    this.remotingOperationsProvider = remotingOperationsProvider;
-    this.allocator = allocator;
-    this.requestSerializer = requestSerializer;
-    this.responseDeserializer = responseDeserializer;
+    this(interceptors, new RemotingClientInvocationChannel(remotingOperationsProvider, allocator,
+            requestSerializer, responseDeserializer));
+  }
+
+  /**
+   * Create an invoker using a replaceable, optionally decorated channel.
+   */
+  public ServiceMethodInvoker(List<ClientInterceptor> interceptors, ClientInvocationChannel channel) {
+    Assert.notNull(channel, "channel is required");
+    this.channel = channel;
+    this.chain = new DefaultInterceptorChain(interceptors,
+            request -> ClientInvocations.result(channel, request));
   }
 
   @Override
   public InvocationResult invoke(ServiceInterfaceMethod serviceMethod, Object[] args) throws Exception {
-    return chain.proceed(new DefaultClientRequest(serviceMethod, args));
-  }
-
-  private final class RemoteInvocation implements InterceptorChain {
-
-    @Override
-    public InvocationResult proceed(ClientRequest request) {
-      ServiceInterfaceMethod serviceMethod = request.getServiceMethod();
-      RemotingOperations operations = remotingOperationsProvider.getRemotingOperations(serviceMethod);
-      return switch (request.getType()) {
-        case FIRE_AND_FORGET -> new FireAndForgetResult(operations.fireAndForget(createMonoPayload(request)));
-        case REQUEST_RESPONSE -> new RequestResponseResult(serviceMethod, operations.requestResponse(createMonoPayload(request)).timeout(requestTimeout)
-                .onErrorMap(TimeoutException.class, error -> new ServiceTimeoutException("Service request timed out: " + serviceMethod.getMethod(), error)), responseDeserializer);
-        case RESPONSE_STREAMING -> new ResponseStreamingResult(serviceMethod, operations.requestStream(createMonoPayload(request)), responseDeserializer);
-        case DUPLEX_STREAMING -> new DuplexStreamingResult(serviceMethod, operations.requestChannel(createChannelPayload(request)), responseDeserializer);
-      };
+    InvocationResult result = chain.proceed(new DefaultClientRequest(serviceMethod, args));
+    if (result instanceof StreamingInvocationResult stream) {
+      return new StartedStreamingResult(stream);
     }
-
-    private Mono<Payload> createMonoPayload(ClientRequest invocation) {
-      ServiceInterfaceMethod serviceMethod = invocation.getServiceMethod();
-      return Mono.defer(() -> {
-        ByteBuf buffer = allocator.ioBuffer();
-        ByteBuf metadataBuffer = null;
-        try {
-          requestSerializer.serialize(serviceMethod, invocation.getArguments(), new MessagePackWriter(buffer));
-          Metadata metadata = invocation.getMetadata().snapshot();
-          if (!metadata.isEmpty()) {
-            metadataBuffer = allocator.ioBuffer();
-            metadataCodec.encode(metadata, metadataBuffer);
-          }
-          return Mono.just(metadataBuffer == null
-                  ? ByteBufPayload.create(buffer)
-                  : ByteBufPayload.create(buffer, metadataBuffer));
-        }
-        catch (Throwable ex) {
-          buffer.release();
-          if (metadataBuffer != null) {
-            metadataBuffer.release();
-          }
-          return Mono.error(ex);
-        }
-      });
-    }
-
-    @SuppressWarnings("unchecked")
-    private Publisher<Payload> createChannelPayload(ClientRequest request) {
-      return Flux.defer(() -> {
-        ServiceInterfaceMethod method = request.getServiceMethod();
-        Assert.isTrue(method.getParameters().length == 1, "Channel requires one stream argument");
-        MethodParameter parameter = StreamElementParameter.of(method.getParameters()[0]);
-        Flux<Object> input = Flux.from((Publisher<Object>) request.getArguments()[0]);
-        Mono<Payload> header = Mono.fromSupplier(() -> encodeChannelPayload(parameter, request, null));
-        return header.concatWith(input.map(value -> encodeChannelPayload(parameter, request, value)))
-                .doOnDiscard(Payload.class, Payload::release);
-      });
-    }
-
-    private Payload encodeChannelPayload(MethodParameter parameter, ClientRequest request, @Nullable Object value) {
-      ByteBuf buffer = allocator.ioBuffer();
-      ByteBuf metadataBuffer = null;
-      try {
-        if (value == null) {
-          requestSerializer.serializeHeader(request.getServiceMethod(), new MessagePackWriter(buffer));
-          Metadata metadata = request.getMetadata().snapshot();
-          if (!metadata.isEmpty()) {
-            metadataBuffer = allocator.ioBuffer();
-            metadataCodec.encode(metadata, metadataBuffer);
-          }
-        }
-        else {
-          requestSerializer.serializeElement(parameter, value, new MessagePackWriter(buffer));
-        }
-        return metadataBuffer == null ? ByteBufPayload.create(buffer) : ByteBufPayload.create(buffer, metadataBuffer);
-      }
-      catch (Throwable error) {
-        buffer.release();
-        if (metadataBuffer != null) {
-          metadataBuffer.release();
-        }
-        throw error;
-      }
-    }
-
+    result.start();
+    return result;
   }
 
 }

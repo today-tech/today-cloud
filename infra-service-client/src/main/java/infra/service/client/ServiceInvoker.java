@@ -28,6 +28,8 @@ public interface ServiceInvoker {
    * Implement this method to perform extra treatments before and after the
    * invocation. Polite implementations would certainly like to invoke
    * {@link InterceptorChain#proceed(ClientRequest)}.
+   * The default implementation starts the final result after interception,
+   * while streaming response demand remains with the data consumer.
    *
    * @param serviceMethod the service method
    * @param args invocation args

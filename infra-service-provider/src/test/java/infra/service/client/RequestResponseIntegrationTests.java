@@ -27,6 +27,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 import infra.service.client.ServiceTimeoutException;
 import infra.service.api.DefaultServiceMetadataProvider;
@@ -59,7 +60,9 @@ import infra.service.remoting.transport.local.LocalServerTransport;
 import infra.util.concurrent.Future;
 import infra.util.concurrent.Promise;
 import io.netty.buffer.ByteBufAllocator;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 import reactor.test.StepVerifier;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,6 +81,8 @@ class RequestResponseIntegrationTests {
   private Closeable server;
   private RemotingClient client;
   private ServiceMethodInvoker invoker;
+
+  private RemotingClientInvocationChannel invocationChannel;
   private TestService service;
   private final TestServiceImpl implementation = new TestServiceImpl();
 
@@ -123,8 +128,9 @@ class RequestResponseIntegrationTests {
       }
       return chain.proceed(invocation);
     };
-    invoker = new ServiceMethodInvoker(List.of(inject), method -> client, ByteBufAllocator.DEFAULT,
+    invocationChannel = new RemotingClientInvocationChannel(method -> client, ByteBufAllocator.DEFAULT,
             new RequestSerializer(arguments), new ResponseDeserializer(List.of(serialization), new ThrowableSerialization()));
+    invoker = new ServiceMethodInvoker(List.of(inject), invocationChannel);
     service = new DefaultServiceProxyFactory(new DefaultServiceInterfaceMetadataProvider(metadata, List.of(), adapters), invoker)
             .getService(TestService.class);
   }
@@ -168,9 +174,9 @@ class RequestResponseIntegrationTests {
   }
 
   @Test
-  void monoIsLazyAndRepeatedObservationSharesOneInvocation() {
+  void monoStartsImmediatelyAndRepeatedObservationSharesOneInvocation() throws Exception {
     Mono<String> result = service.mono();
-    assertThat(implementation.calls).hasValue(0);
+    assertThat(implementation.subscribed.await(5, TimeUnit.SECONDS)).isTrue();
     StepVerifier.create(result).expectNext("mono").verifyComplete();
     StepVerifier.create(result).expectNext("mono").verifyComplete();
     assertThat(implementation.calls).hasValue(1);
@@ -196,7 +202,7 @@ class RequestResponseIntegrationTests {
   void timeoutCancelsServerSubscription() throws Exception {
     // Establish the connection before measuring the per-request deadline.
     assertThat(service.value()).isEqualTo("value");
-    invoker.setRequestTimeout(Duration.ofMillis(200));
+    invocationChannel.setRequestTimeout(Duration.ofMillis(200));
     StepVerifier.create(service.never()).expectError(ServiceTimeoutException.class).verify(Duration.ofSeconds(5));
     assertThat(implementation.subscribed.await(5, TimeUnit.SECONDS)).isTrue();
     assertThat(implementation.cancelled.await(5, TimeUnit.SECONDS)).isTrue();
@@ -205,7 +211,7 @@ class RequestResponseIntegrationTests {
 
   @Test
   void blockingCallHasDeadline() {
-    invoker.setRequestTimeout(Duration.ofMillis(200));
+    invocationChannel.setRequestTimeout(Duration.ofMillis(200));
     assertThatThrownBy(service::slow).isInstanceOf(ServiceTimeoutException.class);
   }
 
@@ -250,7 +256,7 @@ class RequestResponseIntegrationTests {
   @Test
   void futureTimeoutCancelsServerFuture() throws Exception {
     assertThat(service.value()).isEqualTo("value");
-    invoker.setRequestTimeout(Duration.ofMillis(200));
+    invocationChannel.setRequestTimeout(Duration.ofMillis(200));
     Future<String> result = service.pendingFuture();
     assertThatThrownBy(() -> result.join(Duration.ofSeconds(5))).isInstanceOf(ServiceTimeoutException.class);
     assertThat(implementation.cancelled.await(5, TimeUnit.SECONDS)).isTrue();
@@ -296,7 +302,7 @@ class RequestResponseIntegrationTests {
   @Test
   void customRegisteredTypePropagatesTimeout() throws Exception {
     assertThat(service.value()).isEqualTo("value");
-    invoker.setRequestTimeout(Duration.ofMillis(200));
+    invocationChannel.setRequestTimeout(Duration.ofMillis(200));
     StepVerifier.create(service.customNever().publisher()).expectError(ServiceTimeoutException.class)
             .verify(Duration.ofSeconds(5));
     assertThat(implementation.cancelled.await(5, TimeUnit.SECONDS)).isTrue();
@@ -324,6 +330,60 @@ class RequestResponseIntegrationTests {
             .expectNext(7, 99).expectComplete().verify(Duration.ofSeconds(5));
     StepVerifier.create(service.ignoreInput(reactor.core.publisher.Flux.never()))
             .expectNext(42).expectComplete().verify(Duration.ofSeconds(5));
+  }
+
+  @Test
+  void asynchronousDuplexInputPreservesOrderAcrossBatches() {
+    var input = Flux.range(1, 2048).publishOn(Schedulers.parallel(), 7);
+    StepVerifier.create(service.duplex(input).limitRate(7, 0))
+            .expectNextSequence(IntStream.rangeClosed(1, 2048).map(i -> i * 2).boxed().toList())
+            .expectComplete().verify(Duration.ofSeconds(5));
+  }
+
+  @Test
+  void directInvocationHalfClosePreservesResponseTail() throws Exception {
+    var metadata = new DefaultServiceInterfaceMetadataProvider(
+            type -> new ServiceMetadata("test", "1", List.of(type.getName())), List.of());
+    var method = metadata.getMetadata(TestService.class).getServiceMethods().stream()
+            .filter(candidate -> candidate.getMethod().getName().equals("channelTail")).findFirst().orElseThrow();
+    ClientInvocation call = invocationChannel.newInvocation(new DefaultClientRequest(method, new Object[0]));
+    var complete = new CompletableFuture<List<Object>>();
+    var sent = new java.util.concurrent.atomic.AtomicBoolean();
+    call.start(new ClientInvocation.Listener() {
+
+      private final List<Object> values = new java.util.ArrayList<>();
+
+      @Override
+      public void onReady() {
+        if (call.isReady() && sent.compareAndSet(false, true)) {
+          call.sendMessage(7);
+          call.halfClose();
+        }
+      }
+
+      @Override
+      public void onMessage(Object message) {
+        values.add(message);
+      }
+
+      @Override
+      public void onComplete() {
+        complete.complete(List.copyOf(values));
+      }
+
+      @Override
+      public void onError(Throwable error) {
+        complete.completeExceptionally(error);
+      }
+
+      @Override
+      public void onCancel() {
+        complete.cancel(false);
+      }
+    }, new Metadata().add("tenant-id", "direct"));
+    call.request(2);
+    assertThat(complete.get(5, TimeUnit.SECONDS)).containsExactly(7, 99);
+    assertThat(received.get().get("tenant-id")).isEqualTo("direct");
   }
 
   @Test
@@ -361,14 +421,15 @@ class RequestResponseIntegrationTests {
     var method = metadata.getMetadata(TestService.class).getServiceMethods().stream()
             .filter(candidate -> candidate.getMethod().getName().equals("nothing")).findFirst().orElseThrow();
     // Explicit interaction selection does not change the void request-response default.
+    var notificationChannel = new RemotingClientInvocationChannel(ignored -> client, ByteBufAllocator.DEFAULT,
+            new RequestSerializer(List.of()), new ResponseDeserializer(List.of(), new ThrowableSerialization()));
     var notificationInvoker = new ServiceMethodInvoker(List.of((request, chain) -> chain.proceed(
             new DefaultClientRequest(request.getServiceMethod(), request.getArguments()) {
               @Override
               public InvocationType getType() {
                 return InvocationType.FIRE_AND_FORGET;
               }
-            })), candidate -> client, ByteBufAllocator.DEFAULT, new RequestSerializer(List.of()),
-            new ResponseDeserializer(List.of(), new ThrowableSerialization()));
+            })), notificationChannel);
     InvocationResult result = notificationInvoker.invoke(method, new Object[0]);
     result.start();
     result.completion().join(Duration.ofSeconds(5));
@@ -543,7 +604,7 @@ class RequestResponseIntegrationTests {
 
     public Mono<String> mono() {
       calls.incrementAndGet();
-      return Mono.just("mono");
+      return Mono.just("mono").doOnSubscribe(s -> subscribed.countDown());
     }
 
     public Mono<String> empty() {
